@@ -63,7 +63,8 @@ function statusPill(w) {
 async function render() {
   const { watches = {}, settings = {}, lastDeliveryError = '' } = await chrome.storage.local.get(['watches', 'settings', 'lastDeliveryError']);
   const banner = $('banner');
-  const hasChannel = (settings.telegramToken && settings.telegramChatId) || (settings.resendKey && settings.emailTo);
+  const hasTelegram = settings.telegramToken && ((settings.telegramChats || []).length || settings.telegramChatId);
+  const hasChannel = hasTelegram || (settings.resendKey && settings.emailTo);
   if (!hasChannel) {
     banner.style.display = 'block';
     banner.innerHTML = 'Only desktop notifications are on. <button class="link" id="b1">Set up Telegram or email</button> to get alerts on your phone.';

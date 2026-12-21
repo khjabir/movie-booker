@@ -15,6 +15,7 @@ All of it runs on free services, with no server to host.
 - **Only new shows:** the first check records what's already listed. After that you hear about additions only, grouped by cinema with times and screens.
 - **Cinema filter:** optionally watch only the cinemas you care about, such as `Brookefields, Broadway`.
 - **Alerts where you want them:** Telegram (with buttons), email and desktop notifications.
+- **Several people:** send alerts to as many Telegram accounts or groups as you like.
 - **Stop from anywhere:** tap **Stop watching** in a Telegram alert, send the bot a command, or use the extension.
 - **Control from your phone:** list, stop, resume, re-check or add watches by messaging your Telegram bot.
 - **Adjustable interval:** check every 2, 5, 10, 15 or 30 minutes, or every hour.
@@ -51,8 +52,18 @@ Click the Booker icon, then **Alert settings**.
 1. In Telegram, open **[@BotFather](https://t.me/BotFather)**, send `/newbot` and follow the prompts.
 2. Copy the **bot token** it gives you and paste it into Booker.
 3. Open your new bot in Telegram and press **Start**.
-4. Back in Booker, click **Detect my chat**, then **Save**.
+4. Back in Booker, click **Find chats**, click **Add** next to your name, then **Save**.
 5. Click **Send a test alert** to confirm it arrives.
+
+#### Alerts for more than one person
+
+1. Share your bot's link, `t.me/<your bot's username>`, with everyone who should get alerts.
+2. Each person opens the bot and presses **Start**. Telegram doesn't let a bot message anyone who hasn't done this.
+3. In Alert settings, click **Find chats**, click **Add** next to each person, then **Save**.
+
+Everyone on the list gets every alert in their own private chat, and can stop watches or send commands. Messages from anyone not on the list are ignored. When someone stops a watch, everyone is told who stopped it.
+
+You can also add a **Telegram group**: add the bot to the group, send `/list` in the group, then use **Find chats** in the same way. A chat ID can also be added by hand under *Add a chat ID by hand*.
 
 ### Email (optional)
 
@@ -127,7 +138,7 @@ A stopped watch can be resumed at any time.
 | `/remove N` | Delete watch number N |
 | `/add <link> [YYYY-MM-DD]` | Start watching a new movie page |
 
-Booker reads commands once a minute and only responds to your own chat.
+Booker reads commands once a minute and only responds to chats on its list in Alert settings.
 
 ---
 
@@ -148,7 +159,8 @@ Booker reads commands once a minute and only responds to your own chat.
 | Problem | What to do |
 |---|---|
 | No "Now watching" message | Use **Send a test alert** in Alert settings to check your Telegram or email setup. Problems with the last alert are shown at the top of the popup. |
-| **Detect my chat** finds nothing | Open your bot in Telegram, press **Start** or send any message, then try again. |
+| **Find chats** finds nothing | Open your bot in Telegram, press **Start** or send any message, then try again. |
+| "hasn't pressed Start in your bot" | That person needs to open your bot in Telegram and press **Start**. The others still get their alerts. |
 | A watch shows "Check failed" | Click **Check now**. If it keeps failing, open the page to make sure it still loads, or remove the watch and add it again. |
 | A watch shows "Site wants a human check" | Open the movie page in Chrome and complete the check. |
 | Emails don't arrive | Make sure the "Send alerts to" address is the one you used to sign up for Resend, and check your spam folder. |
@@ -159,6 +171,7 @@ Booker reads commands once a minute and only responds to your own chat.
 ## Privacy
 
 - Your watches and settings are stored only in your Chrome profile, using `chrome.storage.local`.
+- Only the Telegram chats you add can receive alerts or control Booker.
 - Booker contacts only the three ticketing sites, Telegram's Bot API and Resend, and only to do what's described above.
 - Your bot token and Resend API key never leave your browser except in requests to Telegram and Resend themselves.
 

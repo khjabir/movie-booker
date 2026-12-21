@@ -8,7 +8,7 @@ import {
 
 const DEFAULT_SETTINGS = {
   telegramToken: '',
-  telegramChatId: '',
+  telegramChats: [], // [{ id, name }] — every chat here gets alerts and may send commands
   resendKey: '',
   emailTo: '',
   emailFrom: 'Booker <onboarding@resend.dev>',
@@ -25,6 +25,30 @@ async function getState() {
   return { watches, settings: { ...DEFAULT_SETTINGS, ...settings } };
 }
 const saveWatches = (watches) => chrome.storage.local.set({ watches });
+
+// Telegram chats that receive alerts. Older versions stored a single telegramChatId.
+function telegramChats(settings) {
+  const list = Array.isArray(settings.telegramChats) ? settings.telegramChats.filter((c) => c && c.id) : [];
+  if (!list.length && settings.telegramChatId) {
+    String(settings.telegramChatId).split(',').map((x) => x.trim()).filter(Boolean).forEach((id) => list.push({ id, name: '' }));
+  }
+  return list.map((c) => ({ id: String(c.id), name: c.name || '' }));
+}
+const telegramReady = (settings) => !!(settings.telegramToken && telegramChats(settings).length);
+const chatLabel = (c) => c.name || c.id;
+
+function describeChat(c) {
+  const name = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || '';
+  return { id: String(c.id), name, type: c.type || '' };
+}
+
+// Chats that messaged the bot but aren't added yet, so "Detect chats" can offer them later.
+async function rememberChat(chat) {
+  const { tgSeenChats = {} } = await chrome.storage.local.get('tgSeenChats');
+  tgSeenChats[String(chat.id)] = { ...describeChat(chat), at: Date.now() };
+  const recent = Object.values(tgSeenChats).sort((a, b) => b.at - a.at).slice(0, 20);
+  await chrome.storage.local.set({ tgSeenChats: Object.fromEntries(recent.map((c) => [c.id, c])) });
+}
 
 // Every change goes through one queue so checks, popup actions and Telegram commands never overwrite each other.
 let queue = Promise.resolve();
@@ -52,7 +76,7 @@ async function syncAlarms() {
   for (const name of existing) {
     if (name.startsWith(WATCH_PREFIX) && !watches[name.slice(WATCH_PREFIX.length)]) await chrome.alarms.clear(name);
   }
-  if (settings.telegramToken && settings.telegramChatId) {
+  if (telegramReady(settings)) {
     if (!existing.has(TG_POLL)) await chrome.alarms.create(TG_POLL, { delayInMinutes: 0.2, periodInMinutes: 1 });
   } else {
     await chrome.alarms.clear(TG_POLL);
@@ -254,10 +278,10 @@ function problemMessage(w, r) {
 // ---------- delivery ----------
 async function notify(settings, w, msg, { quiet = false } = {}) {
   const errors = [];
-  if (settings.telegramToken && settings.telegramChatId) {
+  for (const chat of settings.telegramToken ? telegramChats(settings) : []) {
     try {
       await tg(settings, 'sendMessage', {
-        chat_id: settings.telegramChatId,
+        chat_id: chat.id,
         text: msg.html.slice(0, 4000),
         parse_mode: 'HTML',
         disable_web_page_preview: true,
@@ -269,7 +293,12 @@ async function notify(settings, w, msg, { quiet = false } = {}) {
           ]],
         },
       });
-    } catch (e) { errors.push(`Telegram: ${e.message}`); }
+    } catch (e) {
+      const why = /initiate conversation|chat not found|blocked by the user/i.test(e.message)
+        ? "hasn't pressed Start in your bot (or has blocked it)"
+        : e.message;
+      errors.push(`Telegram (${chatLabel(chat)}): ${why}`);
+    }
   }
   if (settings.resendKey && settings.emailTo && !quiet) {
     try { await sendEmail(settings, w, msg); } catch (e) { errors.push(`Email: ${e.message}`); }
@@ -364,7 +393,7 @@ async function addWatch({ url, date, intervalMin, cinemaFilter }) {
   return w;
 }
 
-async function setActive(id, active) {
+async function setActive(id, active, by = '') {
   const { watches, settings } = await getState();
   const w = watches[id];
   if (!w) return null;
@@ -373,8 +402,9 @@ async function setActive(id, active) {
   await saveWatches(watches);
   await schedule(w, { soon: active });
   await updateBadge();
-  if (!active && settings.telegramToken && settings.telegramChatId) {
-    tg(settings, 'sendMessage', { chat_id: settings.telegramChatId, text: `⏹ Stopped watching ${w.title} (${formatDate(w.date)}).` }).catch(() => {});
+  if (!active && settings.telegramToken) {
+    const text = `⏹ Stopped watching ${w.title} (${formatDate(w.date)})${by ? ` — stopped by ${by}` : ''}.`;
+    for (const chat of telegramChats(settings)) tg(settings, 'sendMessage', { chat_id: chat.id, text }).catch(() => {});
   }
   return w;
 }
@@ -405,7 +435,7 @@ async function updateWatch(id, patch) {
 // ---------- Telegram commands (polled once a minute, no server needed) ----------
 async function pollTelegram() {
   const { settings } = await getState();
-  if (!settings.telegramToken || !settings.telegramChatId) return;
+  if (!telegramReady(settings)) return;
   const { tgOffset = 0 } = await chrome.storage.local.get('tgOffset');
   const updates = await tg(settings, 'getUpdates', { offset: tgOffset, timeout: 0, allowed_updates: ['message', 'callback_query'] });
   let next = tgOffset;
@@ -417,15 +447,23 @@ async function pollTelegram() {
 }
 
 async function handleTelegramUpdate(settings, u) {
-  const chatOk = (chat) => chat && String(chat.id) === String(settings.telegramChatId);
-  const reply = (text) => tg(settings, 'sendMessage', { chat_id: settings.telegramChatId, text, parse_mode: 'HTML', disable_web_page_preview: true });
+  // Only chats added in Alert settings may control Booker; anyone else is ignored.
+  const allowed = new Set(telegramChats(settings).map((c) => c.id));
+  const chatOk = (chat) => chat && allowed.has(String(chat.id));
+  const who = (from) => (from && (from.first_name || from.username)) || '';
+
+  const incoming = (u.message && u.message.chat) || (u.callback_query && u.callback_query.message && u.callback_query.message.chat);
+  if (incoming && !chatOk(incoming)) {
+    await rememberChat(incoming);
+    return;
+  }
 
   if (u.callback_query) {
     const q = u.callback_query;
     if (!chatOk(q.message && q.message.chat)) return;
     const [action, id] = String(q.data || '').split(':');
     let note = 'Done';
-    if (action === 'stop') note = (await setActive(id, false)) ? 'Stopped watching' : 'Already removed';
+    if (action === 'stop') note = (await setActive(id, false, who(q.from))) ? 'Stopped watching' : 'Already removed';
     if (action === 'resume') note = (await setActive(id, true)) ? 'Watching again' : 'Not found';
     await tg(settings, 'answerCallbackQuery', { callback_query_id: q.id, text: note }).catch(() => {});
     return;
@@ -433,6 +471,7 @@ async function handleTelegramUpdate(settings, u) {
 
   const m = u.message;
   if (!m || !chatOk(m.chat) || !m.text) return;
+  const reply = (text) => tg(settings, 'sendMessage', { chat_id: m.chat.id, text, parse_mode: 'HTML', disable_web_page_preview: true });
   const [cmdRaw, ...args] = m.text.trim().split(/\s+/);
   const cmd = cmdRaw.toLowerCase().replace(/@.*$/, '');
   const { watches } = await getState();
@@ -455,7 +494,7 @@ async function handleTelegramUpdate(settings, u) {
   }
   const w = pick(args[0]);
   if (['/stop', '/resume', '/check', '/remove'].includes(cmd) && !w) return reply('Which one? Send /list to see the numbers.');
-  if (cmd === '/stop') { await setActive(w.id, false); return; }
+  if (cmd === '/stop') { await setActive(w.id, false, who(m.from)); return; }
   if (cmd === '/resume') { await setActive(w.id, true); return reply(`▶️ Watching ${escapeHtml(w.title)} again.`); }
   if (cmd === '/remove') { await removeWatch(w.id); return reply(`🗑 Removed ${escapeHtml(w.title)}.`); }
   if (cmd === '/check') { enqueue(() => checkWatch(w.id, { manual: true })); return reply(`Checking ${escapeHtml(w.title)} now…`); }
@@ -490,11 +529,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const { settings } = await getState();
       const token = msg.token || settings.telegramToken;
       const updates = await tg({ telegramToken: token }, 'getUpdates', { timeout: 0 });
-      const last = [...updates].reverse().find((u) => u.message && u.message.chat);
-      if (!last) throw new Error('No messages found. Open your bot in Telegram, press Start (or send "hi"), then try again.');
-      await chrome.storage.local.set({ tgOffset: updates[updates.length - 1].update_id + 1 });
-      const c = last.message.chat;
-      return { chatId: String(c.id), name: c.first_name || c.title || c.username || '' };
+      // Every distinct chat (person or group) that has messaged the bot recently, newest first.
+      const found = new Map();
+      for (const u of [...updates].reverse()) {
+        const c = (u.message && u.message.chat) || (u.callback_query && u.callback_query.message && u.callback_query.message.chat);
+        if (c && !found.has(String(c.id))) found.set(String(c.id), describeChat(c));
+      }
+      // Plus chats the once-a-minute command check already saw.
+      const { tgSeenChats = {} } = await chrome.storage.local.get('tgSeenChats');
+      for (const c of Object.values(tgSeenChats).sort((a, b) => b.at - a.at)) {
+        if (!found.has(c.id)) found.set(c.id, { id: c.id, name: c.name, type: c.type });
+      }
+      if (!found.size) throw new Error('No messages found. Ask each person to open your bot in Telegram and press Start, then try again.');
+      if (updates.length) await chrome.storage.local.set({ tgOffset: updates[updates.length - 1].update_id + 1 });
+      return { chats: [...found.values()] };
     },
   };
   const h = handlers[msg && msg.type];

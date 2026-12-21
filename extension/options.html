@@ -15,6 +15,11 @@
     .check { display: flex; gap: 8px; align-items: center; font-weight: 500; margin-top: 10px; }
     .check input { width: auto; }
     .bar { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+    .chat { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+    .chat .who { font-weight: 600; }
+    .chat .id { color: var(--muted); font-size: 12px; margin-left: 6px; font-weight: 400; }
+    .chat button { padding: 3px 9px; font-size: 12px; }
+    #found .chat { border-style: dashed; }
     code { background: color-mix(in srgb, var(--muted) 15%, transparent); padding: 1px 5px; border-radius: 4px; }
   </style>
 </head>
@@ -26,18 +31,29 @@
   <div class="card">
     <ol>
       <li>In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, pick any name. Copy the token it gives you.</li>
-      <li>Paste the token below, then open your new bot and press <b>Start</b>.</li>
-      <li>Click <b>Detect my chat</b>.</li>
+      <li>Paste the token below.</li>
+      <li>Everyone who should get alerts opens your bot in Telegram and presses <b>Start</b>. Share the bot's link (<code>t.me/&lt;your bot's username&gt;</code>) with them.</li>
+      <li>Click <b>Find chats</b> and add each person, then click <b>Save</b>.</li>
     </ol>
     <label for="telegramToken">Bot token</label>
     <input id="telegramToken" type="password" placeholder="123456789:AA…" autocomplete="off" />
-    <label for="telegramChatId">Chat ID</label>
-    <div class="inline">
-      <input id="telegramChatId" placeholder="Filled in by Detect my chat" />
-      <button id="detect" type="button">Detect my chat</button>
+
+    <label>Who gets alerts</label>
+    <div id="chatList"></div>
+    <div class="inline" style="margin-top:8px">
+      <button id="detect" type="button">Find chats</button>
+      <span id="detectMsg" class="hint"></span>
     </div>
-    <div id="detectMsg" class="hint"></div>
-    <div class="hint" style="margin-top:8px">Alerts come with <b>Open booking page</b> and <b>Stop watching</b> buttons. You can also message the bot: <code>/list</code>, <code>/stop 1</code>, <code>/resume 1</code>, <code>/add &lt;link&gt; 2026-12-24</code>.</div>
+    <div id="found"></div>
+    <details style="margin-top:10px">
+      <summary class="hint" style="cursor:pointer">Add a chat ID by hand</summary>
+      <div class="inline" style="margin-top:6px">
+        <input id="manualId" placeholder="Chat ID, e.g. 123456789 or -1001234567890" />
+        <input id="manualName" placeholder="Name (optional)" style="max-width:170px" />
+        <button id="manualAdd" type="button">Add</button>
+      </div>
+    </details>
+    <div class="hint" style="margin-top:10px">Everyone on this list gets every alert, with <b>Open booking page</b> and <b>Stop watching</b> buttons, and can message the bot: <code>/list</code>, <code>/stop 1</code>, <code>/resume 1</code>, <code>/add &lt;link&gt; 2026-12-24</code>. Messages from anyone else are ignored. When someone stops a watch, everyone is told who stopped it.</div>
   </div>
 
   <h2>Email via Resend (optional)</h2>
