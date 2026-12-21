@@ -37,6 +37,17 @@ function telegramChats(settings) {
 const telegramReady = (settings) => !!(settings.telegramToken && telegramChats(settings).length);
 const chatLabel = (c) => c.name || c.id;
 
+// Which Telegram chats a watch alerts. No list (or an empty one) means everyone in Alert settings,
+// including people added later.
+function recipientsFor(settings, w) {
+  const all = telegramChats(settings);
+  if (!w || !Array.isArray(w.recipients) || !w.recipients.length) return all;
+  const ids = new Set(w.recipients.map(String));
+  return all.filter((c) => ids.has(c.id));
+}
+const watchVisibleTo = (settings, w, chatId) => recipientsFor(settings, w).some((c) => c.id === String(chatId));
+const cleanRecipients = (r) => (Array.isArray(r) ? [...new Set(r.map(String).filter(Boolean))] : null);
+
 function describeChat(c) {
   const name = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || '';
   return { id: String(c.id), name, type: c.type || '' };
@@ -278,7 +289,7 @@ function problemMessage(w, r) {
 // ---------- delivery ----------
 async function notify(settings, w, msg, { quiet = false } = {}) {
   const errors = [];
-  for (const chat of settings.telegramToken ? telegramChats(settings) : []) {
+  for (const chat of settings.telegramToken ? recipientsFor(settings, w) : []) {
     try {
       await tg(settings, 'sendMessage', {
         chat_id: chat.id,
@@ -368,7 +379,7 @@ async function openWatch(id) {
 }
 
 // ---------- watch management ----------
-async function addWatch({ url, date, intervalMin, cinemaFilter }) {
+async function addWatch({ url, date, intervalMin, cinemaFilter, recipients }) {
   const info = parseMovieUrl(url);
   const chosenDate = date || info.date || '';
   if (info.dateRequired && !chosenDate) throw new Error('Pick the date you want — PVR INOX links do not include one.');
@@ -382,6 +393,7 @@ async function addWatch({ url, date, intervalMin, cinemaFilter }) {
     url: urlForDate(info, chosenDate),
     intervalMin: Math.max(MIN_INTERVAL, Number(intervalMin) || 5),
     cinemaFilter: (cinemaFilter || '').trim(),
+    recipients: cleanRecipients(recipients), // null = everyone
     active: true,
     createdAt: Date.now(),
     known: [],
@@ -404,7 +416,7 @@ async function setActive(id, active, by = '') {
   await updateBadge();
   if (!active && settings.telegramToken) {
     const text = `⏹ Stopped watching ${w.title} (${formatDate(w.date)})${by ? ` — stopped by ${by}` : ''}.`;
-    for (const chat of telegramChats(settings)) tg(settings, 'sendMessage', { chat_id: chat.id, text }).catch(() => {});
+    for (const chat of recipientsFor(settings, w)) tg(settings, 'sendMessage', { chat_id: chat.id, text }).catch(() => {});
   }
   return w;
 }
@@ -422,6 +434,7 @@ async function updateWatch(id, patch) {
   const w = watches[id];
   if (!w) return null;
   if (patch.intervalMin) w.intervalMin = Math.max(MIN_INTERVAL, Number(patch.intervalMin));
+  if ('recipients' in patch) w.recipients = cleanRecipients(patch.recipients);
   if (typeof patch.cinemaFilter === 'string' && patch.cinemaFilter.trim() !== w.cinemaFilter) {
     w.cinemaFilter = patch.cinemaFilter.trim();
     w.baselined = false; // re-baseline so the filter change doesn't trigger a burst of "new" alerts
@@ -462,6 +475,11 @@ async function handleTelegramUpdate(settings, u) {
     const q = u.callback_query;
     if (!chatOk(q.message && q.message.chat)) return;
     const [action, id] = String(q.data || '').split(':');
+    const { watches: all } = await getState();
+    if (all[id] && !watchVisibleTo(settings, all[id], q.message.chat.id)) {
+      await tg(settings, 'answerCallbackQuery', { callback_query_id: q.id, text: 'This movie no longer sends alerts to you' }).catch(() => {});
+      return;
+    }
     let note = 'Done';
     if (action === 'stop') note = (await setActive(id, false, who(q.from))) ? 'Stopped watching' : 'Already removed';
     if (action === 'resume') note = (await setActive(id, true)) ? 'Watching again' : 'Not found';
@@ -475,19 +493,23 @@ async function handleTelegramUpdate(settings, u) {
   const [cmdRaw, ...args] = m.text.trim().split(/\s+/);
   const cmd = cmdRaw.toLowerCase().replace(/@.*$/, '');
   const { watches } = await getState();
-  const list = Object.values(watches).sort((a, b) => a.createdAt - b.createdAt);
+  // Each chat only sees and controls the movies that alert it.
+  const list = Object.values(watches)
+    .filter((w) => watchVisibleTo(settings, w, m.chat.id))
+    .sort((a, b) => a.createdAt - b.createdAt);
   const pick = (n) => list[Number(n) - 1];
 
   if (cmd === '/list' || cmd === '/start') {
     if (!list.length) return reply('No watches yet. Send /add followed by a movie page link.');
-    return reply(list.map((w, i) => `${i + 1}. ${w.active ? '🟢' : '⏸'} <b>${escapeHtml(w.title)}</b> · ${escapeHtml(w.site)} · ${escapeHtml(formatDate(w.date))} · ${(w.lastShows || []).length} shows`).join('\n') + '\n\n/stop N · /resume N · /check N · /remove N');
+    return reply(list.map((w, i) => `${i + 1}. ${w.active ? '🟢' : '⏸'} <b>${escapeHtml(w.title)}</b> · ${escapeHtml(w.site)} · ${escapeHtml(formatDate(w.date))} · ${(w.lastShows || []).length} show${(w.lastShows || []).length === 1 ? '' : 's'}`).join('\n') + '\n\n/stop N · /resume N · /check N · /remove N');
   }
   if (cmd === '/add') {
     const url = args.find((a) => /^https?:\/\//.test(a));
     const date = args.find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a)) || '';
     if (!url) return reply('Usage: /add &lt;movie page link&gt; [YYYY-MM-DD]');
     try {
-      const w = await addWatch({ url, date, intervalMin: 5 });
+      // A movie added from Telegram alerts only the chat that added it.
+      const w = await addWatch({ url, date, intervalMin: 5, recipients: [String(m.chat.id)] });
       enqueue(() => checkWatch(w.id));
       return reply(`Added <b>${escapeHtml(w.title)}</b> (${escapeHtml(w.site)}, ${escapeHtml(formatDate(w.date))}). First check is running now.`);
     } catch (e) { return reply(`Couldn't add that: ${escapeHtml(e.message)}`); }

@@ -1,6 +1,36 @@
 import { parseMovieUrl, formatDate, timeAgo, groupByVenue, escapeHtml } from './util.js';
 
 const $ = (id) => document.getElementById(id);
+
+// Telegram chats from Alert settings (older versions stored a single telegramChatId).
+function getChats(settings) {
+  if (!settings.telegramToken) return [];
+  const list = Array.isArray(settings.telegramChats) ? settings.telegramChats.filter((c) => c && c.id) : [];
+  if (!list.length && settings.telegramChatId) String(settings.telegramChatId).split(',').map((x) => x.trim()).filter(Boolean).forEach((id) => list.push({ id, name: '' }));
+  return list.map((c) => ({ id: String(c.id), name: c.name || c.id }));
+}
+let chats = [];
+let editing = null; // { id, ticked: Set } while changing a watch's recipients
+
+const checkboxes = (list, ticked, attr) => list.map((c) =>
+  `<label><input type="checkbox" ${attr}="${escapeHtml(c.id)}" ${ticked.has(c.id) ? 'checked' : ''}/>${escapeHtml(c.name)}</label>`).join('');
+// All ticked -> null (everyone, including people added later); otherwise the chosen ids.
+const toRecipients = (ids) => (ids.length === chats.length ? null : ids);
+function recipientNames(w) {
+  if (!chats.length) return '';
+  if (!Array.isArray(w.recipients) || !w.recipients.length) return chats.length > 1 ? 'Everyone' : '';
+  const names = chats.filter((c) => w.recipients.includes(c.id)).map((c) => c.name);
+  return names.length ? names.join(', ') : 'Nobody on Telegram (they were removed from Alert settings)';
+}
+
+let pickerKey = '';
+function renderAddPicker() {
+  const key = chats.map((c) => c.id + c.name).join('|');
+  if (key === pickerKey) return; // keep the user's ticks while the list is unchanged
+  pickerKey = key;
+  $('recipientsWrap').style.display = chats.length > 1 ? 'block' : 'none';
+  $('recipients').innerHTML = checkboxes(chats, new Set(chats.map((c) => c.id)), 'data-chat');
+}
 const send = (msg) => chrome.runtime.sendMessage(msg).then((r) => {
   if (!r || !r.ok) throw new Error((r && r.error) || 'Something went wrong');
   return r.data;
@@ -34,7 +64,12 @@ $('addForm').addEventListener('submit', async (ev) => {
   $('formMsg').className = '';
   $('formMsg').textContent = '';
   try {
-    await send({ type: 'add', url: $('url').value, date: $('date').value, intervalMin: $('interval').value, cinemaFilter: $('filter').value });
+    const ticked = [...document.querySelectorAll('#recipients input:checked')].map((i) => i.dataset.chat);
+    if (chats.length > 1 && !ticked.length) throw new Error('Tick at least one person to send alerts to.');
+    await send({
+      type: 'add', url: $('url').value, date: $('date').value, intervalMin: $('interval').value,
+      cinemaFilter: $('filter').value, recipients: chats.length > 1 ? toRecipients(ticked) : null,
+    });
     $('formMsg').className = 'okmsg';
     $('formMsg').textContent = 'Added. The first check is running — you\'ll get a "Now watching" message.';
     $('url').value = ''; $('filter').value = ''; $('detected').textContent = '';
@@ -62,6 +97,8 @@ function statusPill(w) {
 
 async function render() {
   const { watches = {}, settings = {}, lastDeliveryError = '' } = await chrome.storage.local.get(['watches', 'settings', 'lastDeliveryError']);
+  chats = getChats(settings);
+  renderAddPicker();
   const banner = $('banner');
   const hasTelegram = settings.telegramToken && ((settings.telegramChats || []).length || settings.telegramChatId);
   const hasChannel = hasTelegram || (settings.resendKey && settings.emailTo);
@@ -86,6 +123,7 @@ async function render() {
           <div class="name">${escapeHtml(w.title)}</div>
           <div class="meta">${escapeHtml(w.site)}${w.city ? ` · ${escapeHtml(w.city)}` : ''} · ${escapeHtml(formatDate(w.date))} · every ${w.intervalMin} min</div>
           ${w.cinemaFilter ? `<div class="meta">Cinemas: ${escapeHtml(w.cinemaFilter)}</div>` : ''}
+          ${recipientNames(w) ? `<div class="meta">Alerts to: ${escapeHtml(recipientNames(w))}</div>` : ''}
         </div>
         ${statusPill(w)}
       </div>
@@ -95,11 +133,23 @@ async function render() {
         ${w.active ? '<button data-act="stop">⏹ Stop</button>' : '<button data-act="resume">▶ Resume</button>'}
         <button data-act="check">Check now</button>
         <button data-act="open">Open page</button>
+        ${chats.length > 1 && !(editing && editing.id === w.id) ? '<button data-act="recips">Change who gets alerts</button>' : ''}
         <button data-act="remove">Remove</button>
       </div>
+      ${editing && editing.id === w.id ? `<div class="edit-recips">
+        <div class="recips">${checkboxes(chats, editing.ticked, 'data-edit')}</div>
+        <div class="actions"><button data-act="saveRecips" class="primary" style="padding:4px 10px">Save</button><button data-act="cancelRecips">Cancel</button></div>
+      </div>` : ''}
     </div>`;
   }).join('');
 }
+
+$('list').addEventListener('change', (ev) => {
+  const box = ev.target.closest('input[data-edit]');
+  if (!box || !editing) return;
+  if (box.checked) editing.ticked.add(box.dataset.edit);
+  else editing.ticked.delete(box.dataset.edit);
+});
 
 $('list').addEventListener('click', async (ev) => {
   const btn = ev.target.closest('button[data-act]');
@@ -109,6 +159,22 @@ $('list').addEventListener('click', async (ev) => {
   if (act === 'open') {
     const { watches } = await chrome.storage.local.get('watches');
     chrome.tabs.create({ url: watches[id].url });
+    return;
+  }
+  if (act === 'recips') {
+    const { watches } = await chrome.storage.local.get('watches');
+    const r = watches[id].recipients;
+    editing = { id, ticked: new Set(Array.isArray(r) && r.length ? r : chats.map((c) => c.id)) };
+    render();
+    return;
+  }
+  if (act === 'cancelRecips') { editing = null; render(); return; }
+  if (act === 'saveRecips') {
+    const ids = [...editing.ticked];
+    if (!ids.length) { alert('Tick at least one person.'); return; }
+    editing = null;
+    await send({ type: 'update', id, patch: { recipients: toRecipients(ids) } }).catch((e) => alert(e.message));
+    render();
     return;
   }
   if (act === 'remove' && !confirm('Remove this watch?')) return;

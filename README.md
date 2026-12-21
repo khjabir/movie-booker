@@ -15,7 +15,7 @@ All of it runs on free services, with no server to host.
 - **Only new shows:** the first check records what's already listed. After that you hear about additions only, grouped by cinema with times and screens.
 - **Cinema filter:** optionally watch only the cinemas you care about, such as `Brookefields, Broadway`.
 - **Alerts where you want them:** Telegram (with buttons), email and desktop notifications.
-- **Several people:** send alerts to as many Telegram accounts or groups as you like.
+- **Several people:** send alerts to as many Telegram accounts or groups as you like, and choose who hears about each movie.
 - **Stop from anywhere:** tap **Stop watching** in a Telegram alert, send the bot a command, or use the extension.
 - **Control from your phone:** list, stop, resume, re-check or add watches by messaging your Telegram bot.
 - **Adjustable interval:** check every 2, 5, 10, 15 or 30 minutes, or every hour.
@@ -61,7 +61,7 @@ Click the Booker icon, then **Alert settings**.
 2. Each person opens the bot and presses **Start**. Telegram doesn't let a bot message anyone who hasn't done this.
 3. In Alert settings, click **Find chats**, click **Add** next to each person, then **Save**.
 
-Everyone on the list gets every alert in their own private chat, and can stop watches or send commands. Messages from anyone not on the list are ignored. When someone stops a watch, everyone is told who stopped it.
+Each person gets alerts in their own private chat. By default every movie alerts everyone on the list; see [Choosing who gets alerts for each movie](#choosing-who-gets-alerts-for-each-movie) to split them up. Messages from anyone not on the list are ignored.
 
 You can also add a **Telegram group**: add the bot to the group, send `/list` in the group, then use **Find chats** in the same way. A chat ID can also be added by hand under *Add a chat ID by hand*.
 
@@ -98,7 +98,8 @@ These are on by default. You can turn them off in Alert settings.
 3. Choose the **date**. It's read from BookMyShow and District links, but you must choose it for PVR INOX.
 4. Choose how often to **check**. Every 5 minutes is a good default.
 5. Optionally enter **cinemas** to watch, separated by commas.
-6. Click **Start watching**.
+6. If you've added more than one Telegram chat, tick who should get alerts for this movie under **Send alerts to**.
+7. Click **Start watching**.
 
 You'll get a quiet **"Now watching"** message showing what's currently listed. From then on, Booker only messages you when new shows are added.
 
@@ -116,6 +117,20 @@ PVR: Brookefields Mall, Coimbatore
 [ 🎫 Open booking page ]  [ ⏹ Stop watching ]
 ```
 
+### Choosing who gets alerts for each movie
+
+With more than one person in Alert settings, each movie can alert different people. For example, *Athimanoharam* can alert only you while *King* alerts your friends.
+
+- **When adding a movie:** tick the people under **Send alerts to**.
+- **Later:** click **Change who gets alerts** on the movie in the Booker popup.
+- **From Telegram:** a movie added with `/add` alerts only the person who added it.
+
+Leaving everyone ticked means *everyone*, including people you add to Alert settings later.
+
+In Telegram, each person only sees and controls their own movies. `/list` shows just the movies that alert them, and they can't stop a movie that isn't theirs. When someone stops a movie, everyone who gets its alerts is told who stopped it.
+
+Email and desktop notifications aren't split by person: they cover every movie.
+
 ### Stopping a watch
 
 When you've booked your tickets, stop the watch in any of these ways:
@@ -131,14 +146,14 @@ A stopped watch can be resumed at any time.
 
 | Command | What it does |
 |---|---|
-| `/list` | Show all watches with their numbers and status |
+| `/list` | Show your watches with their numbers and status |
 | `/stop N` | Stop watch number N |
 | `/resume N` | Resume watch number N |
 | `/check N` | Check watch number N right now |
 | `/remove N` | Delete watch number N |
-| `/add <link> [YYYY-MM-DD]` | Start watching a new movie page |
+| `/add <link> [YYYY-MM-DD]` | Start watching a new movie page, with alerts to you only |
 
-Booker reads commands once a minute and only responds to chats on its list in Alert settings.
+Booker reads commands once a minute and only responds to chats on its list in Alert settings. Numbers in `/stop N` and the other commands refer to that person's own `/list`.
 
 ---
 
