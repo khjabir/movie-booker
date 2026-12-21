@@ -1,72 +1,187 @@
-# Booker – Showtime Notifier
+# 🎟 Booker – Showtime Notifier
 
-A Chrome extension that watches a movie's showtimes page on **BookMyShow**, **District** or **PVR INOX**, checks it on a schedule, and alerts you on **Telegram**, **email** and your desktop when new shows are added. Stop watching from the extension, from a button in the Telegram alert, or by messaging the bot.
+Booker is a Chrome extension that watches a movie's showtimes page on **BookMyShow**, **District** or **PVR INOX** and tells you the moment new shows are added, on **Telegram**, by **email** and with a desktop notification.
 
-Everything is free: no server, no hosting and no paid API.
+Add a movie page, pick the date you want, and Booker checks it on a schedule. When you've got your tickets, stop it with one tap.
 
-## Why a Chrome extension and not Vercel
+All of it runs on free services, with no server to host.
 
-- **The ticket sites block servers.** BookMyShow sits behind Cloudflare bot protection. A plain request from a script, and certainly from a cloud server such as Vercel, gets an "Attention Required" block page. Booker opens the page in *your own* Chrome, exactly as if you had refreshed it, so it sees what you see.
-- **Vercel Hobby can't run frequent jobs.** Hobby cron jobs run at most once a day.
+---
 
-The trade-off is that checks only run **while Chrome is open and your computer is awake**.
+## Features
 
-## Install (2 minutes)
+- **Three ticketing sites:** BookMyShow, District (by Zomato) and PVR INOX.
+- **Date-aware:** watch a specific date, even before bookings for it open. You're alerted as soon as shows appear for that date.
+- **Only new shows:** the first check records what's already listed. After that you hear about additions only, grouped by cinema with times and screens.
+- **Cinema filter:** optionally watch only the cinemas you care about, such as `Brookefields, Broadway`.
+- **Alerts where you want them:** Telegram (with buttons), email and desktop notifications.
+- **Stop from anywhere:** tap **Stop watching** in a Telegram alert, send the bot a command, or use the extension.
+- **Control from your phone:** list, stop, resume, re-check or add watches by messaging your Telegram bot.
+- **Adjustable interval:** check every 2, 5, 10, 15 or 30 minutes, or every hour.
+- **Tells you when something's wrong:** if a page can't be read three times in a row, you get one warning instead of silence.
 
-1. Open `chrome://extensions` in Chrome.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the `extension` folder inside this project.
-4. Pin Booker from the puzzle-piece menu so its icon stays in the toolbar.
+---
 
-## Set up alerts
+## How it works
+
+Each check opens the movie page in your own Chrome for a few seconds, in a minimized window by default. Booker reads the showtimes, closes the page, and compares the result with the last check. If anything new shows up, it sends you an alert.
+
+You **don't** need to keep the movie page open. Once a watch is added, Booker opens and closes the page on its own every time it checks.
+
+---
+
+## Installation
+
+1. Download or clone this project.
+2. Open **`chrome://extensions`** in Chrome.
+3. Turn on **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the **`extension`** folder.
+5. Pin Booker from the 🧩 puzzle-piece menu so its icon stays in the toolbar.
+
+Requires Chrome 120 or newer.
+
+---
+
+## Setting up alerts
 
 Click the Booker icon, then **Alert settings**.
 
-**Telegram (recommended):**
-1. In Telegram, message **@BotFather**, send `/newbot` and follow the prompts. Copy the token.
-2. Paste the token into Booker, then open your new bot in Telegram and press **Start**.
-3. Click **Detect my chat**, then **Save**, then **Send a test alert**.
+### Telegram (recommended)
 
-**Email (optional):** create a free [Resend](https://resend.com) account and an API key. Without your own domain, Resend only delivers to the address you signed up with, so use that one.
+1. In Telegram, open **[@BotFather](https://t.me/BotFather)**, send `/newbot` and follow the prompts.
+2. Copy the **bot token** it gives you and paste it into Booker.
+3. Open your new bot in Telegram and press **Start**.
+4. Back in Booker, click **Detect my chat**, then **Save**.
+5. Click **Send a test alert** to confirm it arrives.
 
-## Watch a movie
+### Email (optional)
 
-1. Open the movie's showtimes page, with your city chosen, for example:
-   `https://in.bookmyshow.com/movies/coimbatore/athimanoharam/buytickets/ET00524933/20261224?...`
-   - BookMyShow: the page after "Book tickets" (it contains `/buytickets/`). The date is read from the link.
-   - District: `district.in/movies/<movie>-movie-tickets-in-<city>-MV…`. District uses the location set in your District account.
-   - PVR INOX: `pvrcinemas.com/moviesessions/<City>/<MOVIE>/<id>`. **Pick the date** in Booker, because PVR links don't include one.
-2. Click the Booker icon. The link is filled in automatically when you're on a supported page.
-3. Choose the date and how often to check. Optionally list the cinemas you care about (comma-separated, e.g. `Brookefields, Broadway`).
-4. Click **Start watching**. You'll get a quiet "Now watching" message showing what's listed now. After that you only hear from Booker when something new appears.
+Booker sends email through [Resend](https://resend.com), whose free plan allows 3,000 emails a month.
 
-If the date you picked isn't open for booking yet, Booker treats it as "no shows" and alerts you when it opens. BookMyShow silently redirects unopened dates to the nearest open one; Booker detects that and doesn't mistake those shows for yours.
+1. Create a free Resend account and generate an **API key**.
+2. Paste the key into Booker and enter the address to send alerts to.
 
-## Stop when you've got your ticket
+> Until you verify your own domain with Resend, emails can only be sent to the address you signed up with.
 
-- **Telegram:** tap **⏹ Stop watching** under any alert, or send `/list` and then `/stop 1`.
-- **Extension:** click **⏹ Stop** (or **Remove**) on the watch.
-- **Desktop notification:** click **Stop watching**.
+### Desktop notifications
 
-Telegram commands (polled once a minute): `/list`, `/stop N`, `/resume N`, `/check N`, `/remove N`, and `/add <link> [YYYY-MM-DD]`.
+These are on by default. You can turn them off in Alert settings.
+
+---
+
+## Usage
+
+### Watching a movie
+
+1. Open the movie's **showtimes page** with your city selected:
+
+   | Site | What the link looks like |
+   |---|---|
+   | BookMyShow | `in.bookmyshow.com/movies/<city>/<movie>/buytickets/ET…/20261224` |
+   | District | `district.in/movies/<movie>-movie-tickets-in-<city>-MV…` |
+   | PVR INOX | `pvrcinemas.com/moviesessions/<City>/<MOVIE>/<id>` |
+
+   On BookMyShow this is the page you reach after tapping **Book tickets**.
+
+2. Click the Booker icon. The link fills in automatically when you're on a supported page.
+3. Choose the **date**. It's read from BookMyShow and District links, but you must choose it for PVR INOX.
+4. Choose how often to **check**. Every 5 minutes is a good default.
+5. Optionally enter **cinemas** to watch, separated by commas.
+6. Click **Start watching**.
+
+You'll get a quiet **"Now watching"** message showing what's currently listed. From then on, Booker only messages you when new shows are added.
+
+### Example alert
+
+```
+🎟 2 new shows for Athimanoharam
+BookMyShow · Coimbatore · Thu, 24 Dec
+
+PVR: Brookefields Mall, Coimbatore
+06:15 PM (Screen 2) · 10:30 PM (Screen 2)
+
+6 shows across 3 cinemas now listed.
+
+[ 🎫 Open booking page ]  [ ⏹ Stop watching ]
+```
+
+### Stopping a watch
+
+When you've booked your tickets, stop the watch in any of these ways:
+
+- Tap **⏹ Stop watching** under any Telegram alert.
+- Click **⏹ Stop** on the watch in the Booker popup, or **Remove** to delete it.
+- Click **Stop watching** on a desktop notification.
+- Send the bot `/stop 1`. Use `/list` to see the numbers.
+
+A stopped watch can be resumed at any time.
+
+### Telegram commands
+
+| Command | What it does |
+|---|---|
+| `/list` | Show all watches with their numbers and status |
+| `/stop N` | Stop watch number N |
+| `/resume N` | Resume watch number N |
+| `/check N` | Check watch number N right now |
+| `/remove N` | Delete watch number N |
+| `/add <link> [YYYY-MM-DD]` | Start watching a new movie page |
+
+Booker reads commands once a minute and only responds to your own chat.
+
+---
 
 ## Good to know
 
-- **Keep the computer awake.** On a Mac, either keep it plugged in with *System Settings → Battery → Options → Prevent automatic sleeping when the display is off* turned on, or run `caffeinate -i` in Terminal while you're waiting for a release.
-- **How a check looks.** Each check opens the page for a few seconds in a minimized window and then closes it. You can switch to a background tab in Alert settings.
-- **Human-verification checks.** If a site asks "verify you are human", Booker never tries to answer it. After three failed checks it sends you one warning. Open the page in Chrome, complete the check yourself, and Booker carries on.
-- **Be polite.** Every 5 minutes is plenty. The minimum is 2 minutes.
-- **If a site changes its layout,** Booker warns you after three failed checks rather than going quiet. The page readers are in `extension/extractor.js`.
+- **Chrome must be running.** Closing all Chrome windows is fine, but quitting Chrome pauses checks until you open it again.
+- **Keep your computer awake.** Checks pause while it sleeps. On a Mac, either keep it plugged in with *System Settings → Battery → Options → Prevent automatic sleeping when the display is off* turned on, or run `caffeinate -i` in Terminal while you wait.
+- **Where checks open.** A minimized Chrome window flashes briefly in the Dock during each check. To use a background tab in your open window instead, change *How checks open the page* in Alert settings.
+- **Dates that aren't open yet.** These are shown as "Date not open yet", and Booker alerts you the moment bookings for that date go live.
+- **District location.** District lists cinemas based on the location set in your District account.
+- **Human-verification checks.** If a site asks you to verify you're human, Booker won't attempt it and will let you know. Open the page in Chrome, complete the check yourself, and Booker continues.
+- **Check interval.** The minimum is 2 minutes. Every 5 minutes is plenty and keeps traffic to the sites reasonable.
 
-## Files
+---
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| No "Now watching" message | Use **Send a test alert** in Alert settings to check your Telegram or email setup. Problems with the last alert are shown at the top of the popup. |
+| **Detect my chat** finds nothing | Open your bot in Telegram, press **Start** or send any message, then try again. |
+| A watch shows "Check failed" | Click **Check now**. If it keeps failing, open the page to make sure it still loads, or remove the watch and add it again. |
+| A watch shows "Site wants a human check" | Open the movie page in Chrome and complete the check. |
+| Emails don't arrive | Make sure the "Send alerts to" address is the one you used to sign up for Resend, and check your spam folder. |
+| Nothing happens overnight | Your computer probably went to sleep. See *Keep your computer awake* above. |
+
+---
+
+## Privacy
+
+- Your watches and settings are stored only in your Chrome profile, using `chrome.storage.local`.
+- Booker contacts only the three ticketing sites, Telegram's Bot API and Resend, and only to do what's described above.
+- Your bot token and Resend API key never leave your browser except in requests to Telegram and Resend themselves.
+
+---
+
+## Project structure
 
 ```
-extension/
-  manifest.json   Chrome extension manifest (MV3)
-  background.js   Scheduling, page checks, comparing results, Telegram/email/desktop alerts, Telegram commands
-  extractor.js    Reads showtimes from each site's page (BookMyShow state, District page data, PVR page)
-  util.js         Link parsing, date handling, formatting
-  popup.*         Add, stop and monitor watches
-  options.*       Alert settings
-  icons/
+Booker/
+├── README.md
+└── extension/
+    ├── manifest.json   Extension manifest (Manifest V3)
+    ├── background.js   Scheduling, running checks, comparing results, alerts, Telegram commands
+    ├── extractor.js    Reads showtimes from each site's page
+    ├── util.js         Link parsing, dates, formatting helpers
+    ├── popup.html/js   Add, monitor and stop watches
+    ├── options.html/js Alert settings
+    ├── styles.css      Shared styles (light and dark mode)
+    └── icons/          Extension icons
 ```
+
+### Making changes
+
+- **Site layouts:** if a site changes its page, update the matching function in `extension/extractor.js`: `bookmyshow()`, `district()` or `pvr()`. Each returns a list of `{ venue, time, screen, date }`.
+- **Alert wording:** messages are built in `newShowsMessage()`, `startMessage()` and `problemMessage()` in `background.js`.
+- **Reloading:** after editing, click the ↻ reload icon on Booker's card in `chrome://extensions`. Your watches and settings are kept.
