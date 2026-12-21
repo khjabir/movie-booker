@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Booker · Alert settings</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { max-width: 640px; margin: 0 auto; padding: 28px 18px 60px; font-size: 14px; }
+    h1 { font-size: 20px; }
+    .card { margin-top: 10px; padding: 16px; }
+    ol { padding-left: 18px; margin: 6px 0 0; color: var(--muted); }
+    ol li { margin: 3px 0; }
+    .inline { display: flex; gap: 8px; align-items: center; }
+    .inline input { flex: 1; }
+    .check { display: flex; gap: 8px; align-items: center; font-weight: 500; margin-top: 10px; }
+    .check input { width: auto; }
+    .bar { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+    code { background: color-mix(in srgb, var(--muted) 15%, transparent); padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Booker · Alert settings</h1>
+  <p class="hint">Everything here is stored only in this Chrome profile. All services below are free.</p>
+
+  <h2>Telegram (recommended)</h2>
+  <div class="card">
+    <ol>
+      <li>In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, pick any name. Copy the token it gives you.</li>
+      <li>Paste the token below, then open your new bot and press <b>Start</b>.</li>
+      <li>Click <b>Detect my chat</b>.</li>
+    </ol>
+    <label for="telegramToken">Bot token</label>
+    <input id="telegramToken" type="password" placeholder="123456789:AA…" autocomplete="off" />
+    <label for="telegramChatId">Chat ID</label>
+    <div class="inline">
+      <input id="telegramChatId" placeholder="Filled in by Detect my chat" />
+      <button id="detect" type="button">Detect my chat</button>
+    </div>
+    <div id="detectMsg" class="hint"></div>
+    <div class="hint" style="margin-top:8px">Alerts come with <b>Open booking page</b> and <b>Stop watching</b> buttons. You can also message the bot: <code>/list</code>, <code>/stop 1</code>, <code>/resume 1</code>, <code>/add &lt;link&gt; 2026-12-24</code>.</div>
+  </div>
+
+  <h2>Email via Resend (optional)</h2>
+  <div class="card">
+    <ol>
+      <li>Sign up free at <b>resend.com</b> (3,000 emails/month) and create an API key.</li>
+      <li>Without your own domain, Resend only delivers to the email address you signed up with — use that below.</li>
+    </ol>
+    <label for="resendKey">Resend API key</label>
+    <input id="resendKey" type="password" placeholder="re_…" autocomplete="off" />
+    <label for="emailTo">Send alerts to</label>
+    <input id="emailTo" type="email" placeholder="you@example.com" />
+    <label for="emailFrom">From <span class="hint">(change only if you verified your own domain)</span></label>
+    <input id="emailFrom" />
+  </div>
+
+  <h2>On this computer</h2>
+  <div class="card">
+    <label class="check"><input id="desktop" type="checkbox" /> Show desktop notifications</label>
+    <label for="openMode">How checks open the page</label>
+    <select id="openMode">
+      <option value="minimized">In a minimized window (least distracting)</option>
+      <option value="tab">In a background tab of your open window</option>
+    </select>
+    <div class="hint">Each check opens the movie page for a few seconds, reads the showtimes, and closes it. Checks only run while Chrome is open and the computer is awake.</div>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="save">Save</button>
+    <button id="test">Send a test alert</button>
+    <span id="saveMsg" class="hint"></span>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
