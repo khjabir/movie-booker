@@ -169,6 +169,7 @@ async function loadAndExtract(url, date, openMode) {
         error: result && result.challenge
           ? 'The site is showing a "verify you are human" check.'
           : (result && result.error) || 'The page did not show any showtime data.',
+        fix: (result && result.fix) || '',
       };
     }
     return { ok: true, ...result };
@@ -192,7 +193,7 @@ async function checkWatch(id, { manual = false } = {}) {
   if (!r.ok) {
     w.failCount = (w.failCount || 0) + 1;
     w.lastStatus = r.challenge ? 'verify' : 'error';
-    w.lastError = r.error;
+    w.lastError = [r.error, r.fix].filter(Boolean).join(' ');
     await saveWatches(watches);
     if (w.failCount >= 3 && !w.failNotified) {
       w.failNotified = true;
@@ -274,7 +275,9 @@ function startMessage(w, shows) {
 }
 
 function problemMessage(w, r) {
-  const fix = r.challenge
+  const fix = r.fix
+    ? r.fix
+    : r.challenge
     ? 'Open the movie page in Chrome once and complete the check yourself; Booker will carry on after that.'
     : 'Booker will keep trying. If this continues, open the page to check it still works, or remove and re-add it.';
   return {

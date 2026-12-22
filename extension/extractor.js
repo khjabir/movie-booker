@@ -76,6 +76,17 @@ export async function extractShows(opts = {}) {
     const el = document.getElementById('__NEXT_DATA__');
     if (!el) return document.readyState === 'complete' && Date.now() > deadline - 20000 ? generic('District') : null;
     const data = JSON.parse(el.textContent);
+    // Without a chosen city, District serves a general movie page that never lists showtimes.
+    // Say so instead of reporting "no shows" forever.
+    const pageData = (data.props && data.props.pageProps && data.props.pageProps.data) || {};
+    const serverState = pageData.serverState || {};
+    if (pageData.isGeneric === true || (!pageData.cityName && !('movieSessions' in serverState))) {
+      return {
+        failed: true,
+        error: "District isn't showing showtimes because no city is chosen in this Chrome.",
+        fix: 'Open district.in in Chrome, choose your city, then press Check now in Booker.',
+      };
+    }
     const want = opts.date || new URL(location.href).searchParams.get('fromdate') || null;
     const shows = [];
     walk(data, (o) => {
@@ -150,6 +161,7 @@ export async function extractShows(opts = {}) {
       else if (host.endsWith('district.in')) r = district();
       else if (host.endsWith('pvrcinemas.com')) r = await pvr();
       else r = generic();
+      if (r && r.failed) return { ready: false, challenge: false, error: r.error, fix: r.fix, pageTitle: document.title, url: location.href };
       if (r && r.ready) {
         const seen = new Set();
         r.shows = r.shows.filter((x) => {

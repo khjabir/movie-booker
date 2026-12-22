@@ -163,7 +163,7 @@ Booker reads commands once a minute and only responds to chats on its list in Al
 - **Keep your computer awake.** Checks pause while it sleeps. On a Mac, either keep it plugged in with *System Settings → Battery → Options → Prevent automatic sleeping when the display is off* turned on, or run `caffeinate -i` in Terminal while you wait.
 - **Where checks open.** A minimized Chrome window flashes briefly in the Dock during each check. To use a background tab in your open window instead, change *How checks open the page* in Alert settings.
 - **Dates that aren't open yet.** These are shown as "Date not open yet", and Booker alerts you the moment bookings for that date go live.
-- **District location.** District lists cinemas based on the location set in your District account.
+- **District needs your city.** District lists cinemas for the city you've chosen on district.in in this Chrome. If you've never chosen one, District shows no showtimes at all, and Booker tells you so. Open district.in once, pick your city, and press **Check now**.
 - **Human-verification checks.** If a site asks you to verify you're human, Booker won't attempt it and will let you know. Open the page in Chrome, complete the check yourself, and Booker continues.
 - **Check interval.** The minimum is 2 minutes. Every 5 minutes is plenty and keeps traffic to the sites reasonable.
 
@@ -177,6 +177,7 @@ Booker reads commands once a minute and only responds to chats on its list in Al
 | **Find chats** finds nothing | Open your bot in Telegram, press **Start** or send any message, then try again. |
 | "hasn't pressed Start in your bot" | That person needs to open your bot in Telegram and press **Start**. The others still get their alerts. |
 | A watch shows "Check failed" | Click **Check now**. If it keeps failing, open the page to make sure it still loads, or remove the watch and add it again. |
+| "District isn't showing showtimes because no city is chosen" | Open district.in in Chrome, choose your city, then press **Check now** on the watch. |
 | A watch shows "Site wants a human check" | Open the movie page in Chrome and complete the check. |
 | Emails don't arrive | Make sure the "Send alerts to" address is the one you used to sign up for Resend, and check your spam folder. |
 | Nothing happens overnight | Your computer probably went to sleep. See *Keep your computer awake* above. |
