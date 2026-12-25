@@ -11,6 +11,10 @@ export async function extractShows(opts = {}) {
   const isChallenge = () =>
     /just a moment|attention required|verify you are human|access denied|are you a robot/i.test(document.title) ||
     !!document.querySelector('#challenge-form, #challenge-stage, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]');
+  // A flat refusal (not a check that can be completed): waiting will not change it.
+  const isBlocked = () =>
+    /^access denied$/i.test(document.title.trim()) ||
+    (/attention required/i.test(document.title) && /you have been blocked/i.test(document.body ? document.body.innerText : ''));
 
   // Iterative walk over a JSON-ish object graph.
   function walk(root, visit) {
@@ -83,6 +87,7 @@ export async function extractShows(opts = {}) {
     if (pageData.isGeneric === true || (!pageData.cityName && !('movieSessions' in serverState))) {
       return {
         failed: true,
+        settling: true, // on a first visit District picks the city from the link and reloads itself
         error: "District isn't showing showtimes because no city is chosen in this Chrome.",
         fix: 'Open district.in in Chrome, choose your city, then press Check now in Booker.',
       };
@@ -150,6 +155,17 @@ export async function extractShows(opts = {}) {
 
   let lastError = '';
   while (Date.now() < deadline) {
+    if (isBlocked()) {
+      return {
+        ready: false,
+        challenge: false,
+        blocked: true,
+        error: 'The site refused to show this page.',
+        fix: 'Open the page in Chrome to see what it says. A VPN, proxy or office network is the usual cause.',
+        pageTitle: document.title,
+        url: location.href,
+      };
+    }
     if (isChallenge()) {
       // A real browser often clears this on its own within a few seconds; never try to solve it.
       await sleep(1500);
@@ -161,7 +177,7 @@ export async function extractShows(opts = {}) {
       else if (host.endsWith('district.in')) r = district();
       else if (host.endsWith('pvrcinemas.com')) r = await pvr();
       else r = generic();
-      if (r && r.failed) return { ready: false, challenge: false, error: r.error, fix: r.fix, pageTitle: document.title, url: location.href };
+      if (r && r.failed) return { ready: false, challenge: false, settling: !!r.settling, error: r.error, fix: r.fix, pageTitle: document.title, url: location.href };
       if (r && r.ready) {
         const seen = new Set();
         r.shows = r.shows.filter((x) => {

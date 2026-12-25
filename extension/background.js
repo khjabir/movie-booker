@@ -3,7 +3,7 @@
 import { extractShows } from './extractor.js';
 import {
   parseMovieUrl, urlForDate, showKey, matchesFilter, groupByVenue,
-  formatDate, escapeHtml, newId,
+  formatDate, escapeHtml, newId, datePassed,
 } from './util.js';
 
 const DEFAULT_SETTINGS = {
@@ -102,8 +102,35 @@ async function updateBadge() {
   await chrome.action.setBadgeBackgroundColor({ color: '#c2410c' });
 }
 
-chrome.runtime.onInstalled.addListener(() => syncAlarms());
-chrome.runtime.onStartup.addListener(() => syncAlarms());
+// Stops every watch whose date is over, and tells the people who were getting its alerts.
+// Must run inside the queue, like everything else that changes watches.
+async function stopPassedWatches() {
+  const { watches, settings } = await getState();
+  const ended = Object.values(watches).filter((w) => w.active && datePassed(w.date));
+  if (!ended.length) return [];
+  for (const w of ended) {
+    w.active = false;
+    w.ended = 'date-passed';
+    w.endedAt = Date.now();
+  }
+  await saveWatches(watches);
+  for (const w of ended) {
+    await chrome.alarms.clear(WATCH_PREFIX + w.id);
+    if (!settings.telegramToken) continue;
+    const text = `⏹ Stopped watching ${w.title}: ${formatDate(w.date)} has passed.`;
+    await Promise.allSettled(recipientsFor(settings, w).map((chat) =>
+      tg(settings, 'sendMessage', { chat_id: chat.id, text, disable_notification: true })));
+  }
+  await updateBadge();
+  return ended.map((w) => w.id);
+}
+const passedMessage = (w) => `${formatDate(w.date)} has passed, so there is nothing left to watch. Add the movie again with a new date.`;
+
+function startUp() {
+  enqueue(stopPassedWatches).catch(() => {}).then(() => syncAlarms());
+}
+chrome.runtime.onInstalled.addListener(startUp);
+chrome.runtime.onStartup.addListener(startUp);
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.settings) syncAlarms();
 });
@@ -156,6 +183,12 @@ async function loadAndExtract(url, date, openMode) {
           args: [{ date: date || '', timeoutMs: 30000 }],
         });
         result = inj && inj.result;
+        if (result && result.settling && attempt === 0) {
+          // The page may be about to reload itself with the right data; look once more.
+          result = undefined;
+          await new Promise((r) => setTimeout(r, 4000));
+          await waitForLoad(tabId, 15000);
+        }
       } catch (e) {
         // The page navigated while we were reading it; wait and try once more.
         if (attempt === 1) throw e;
@@ -186,6 +219,12 @@ async function checkWatch(id, { manual = false } = {}) {
   const { watches, settings } = await getState();
   const w = watches[id];
   if (!w || (!w.active && !manual)) return;
+  if (datePassed(w.date)) {
+    // The day is over: stop instead of opening the page again.
+    if (w.active) await stopPassedWatches();
+    else if (manual) throw new Error(passedMessage(w));
+    return;
+  }
 
   const r = await loadAndExtract(w.url, w.date, settings.openMode);
   w.lastCheck = Date.now();
@@ -386,6 +425,7 @@ async function addWatch({ url, date, intervalMin, cinemaFilter, recipients }) {
   const info = parseMovieUrl(url);
   const chosenDate = date || info.date || '';
   if (info.dateRequired && !chosenDate) throw new Error('Pick the date you want — PVR INOX links do not include one.');
+  if (datePassed(chosenDate)) throw new Error(`${formatDate(chosenDate)} has already passed. Pick today or a later date.`);
   const { watches } = await getState();
   const w = {
     id: newId(),
@@ -412,8 +452,13 @@ async function setActive(id, active, by = '') {
   const { watches, settings } = await getState();
   const w = watches[id];
   if (!w) return null;
+  if (active && datePassed(w.date)) throw new Error(passedMessage(w));
   w.active = active;
-  if (active) w.failCount = 0;
+  if (active) {
+    w.failCount = 0;
+    delete w.ended;
+    delete w.endedAt;
+  }
   await saveWatches(watches);
   await schedule(w, { soon: active });
   await updateBadge();
@@ -485,7 +530,9 @@ async function handleTelegramUpdate(settings, u) {
     }
     let note = 'Done';
     if (action === 'stop') note = (await setActive(id, false, who(q.from))) ? 'Stopped watching' : 'Already removed';
-    if (action === 'resume') note = (await setActive(id, true)) ? 'Watching again' : 'Not found';
+    if (action === 'resume') {
+      try { note = (await setActive(id, true)) ? 'Watching again' : 'Not found'; } catch (e) { note = e.message.slice(0, 190); }
+    }
     await tg(settings, 'answerCallbackQuery', { callback_query_id: q.id, text: note }).catch(() => {});
     return;
   }
@@ -504,7 +551,7 @@ async function handleTelegramUpdate(settings, u) {
 
   if (cmd === '/list' || cmd === '/start') {
     if (!list.length) return reply('No watches yet. Send /add followed by a movie page link.');
-    return reply(list.map((w, i) => `${i + 1}. ${w.active ? '🟢' : '⏸'} <b>${escapeHtml(w.title)}</b> · ${escapeHtml(w.site)} · ${escapeHtml(formatDate(w.date))} · ${(w.lastShows || []).length} show${(w.lastShows || []).length === 1 ? '' : 's'}`).join('\n') + '\n\n/stop N · /resume N · /check N · /remove N');
+    return reply(list.map((w, i) => `${i + 1}. ${w.active ? '🟢' : '⏸'} <b>${escapeHtml(w.title)}</b> · ${escapeHtml(w.site)} · ${escapeHtml(formatDate(w.date))} · ${datePassed(w.date) ? 'date passed' : `${(w.lastShows || []).length} show${(w.lastShows || []).length === 1 ? '' : 's'}`}`).join('\n') + '\n\n/stop N · /resume N · /check N · /remove N');
   }
   if (cmd === '/add') {
     const url = args.find((a) => /^https?:\/\//.test(a));
@@ -520,6 +567,7 @@ async function handleTelegramUpdate(settings, u) {
   const w = pick(args[0]);
   if (['/stop', '/resume', '/check', '/remove'].includes(cmd) && !w) return reply('Which one? Send /list to see the numbers.');
   if (cmd === '/stop') { await setActive(w.id, false, who(m.from)); return; }
+  if (['/resume', '/check'].includes(cmd) && datePassed(w.date)) return reply(escapeHtml(passedMessage(w)));
   if (cmd === '/resume') { await setActive(w.id, true); return reply(`▶️ Watching ${escapeHtml(w.title)} again.`); }
   if (cmd === '/remove') { await removeWatch(w.id); return reply(`🗑 Removed ${escapeHtml(w.title)}.`); }
   if (cmd === '/check') { enqueue(() => checkWatch(w.id, { manual: true })); return reply(`Checking ${escapeHtml(w.title)} now…`); }

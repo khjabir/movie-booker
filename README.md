@@ -17,6 +17,7 @@ All of it runs on free services, with no server to host.
 - **Alerts where you want them:** Telegram (with buttons), email and desktop notifications.
 - **Several people:** send alerts to as many Telegram accounts or groups as you like, and choose who hears about each movie.
 - **Stop from anywhere:** tap **Stop watching** in a Telegram alert, send the bot a command, or use the extension.
+- **Stops by itself:** once the date you're watching has passed, Booker stops that watch and tells you.
 - **Control from your phone:** list, stop, resume, re-check or add watches by messaging your Telegram bot.
 - **Adjustable interval:** check every 2, 5, 10, 15 or 30 minutes, or every hour.
 - **Tells you when something's wrong:** if a page can't be read three times in a row, you get one warning instead of silence.
@@ -142,6 +143,12 @@ When you've booked your tickets, stop the watch in any of these ways:
 
 A stopped watch can be resumed at any time.
 
+#### Automatic stop
+
+A watch stops by itself once its date is over, at midnight India time. Booker stops opening the page, sends a quiet Telegram message to the people who were getting that movie's alerts, and shows the watch as **Date passed** in the popup. It stays in the list until you remove it, and it can't be resumed. To keep following the movie, add it again with a new date.
+
+A watch added without a date follows whichever date the site shows first, so it has no end date and keeps running until you stop it.
+
 ### Telegram commands
 
 | Command | What it does |
@@ -163,7 +170,7 @@ Booker reads commands once a minute and only responds to chats on its list in Al
 - **Keep your computer awake.** Checks pause while it sleeps. On a Mac, either keep it plugged in with *System Settings → Battery → Options → Prevent automatic sleeping when the display is off* turned on, or run `caffeinate -i` in Terminal while you wait.
 - **Where checks open.** A minimized Chrome window flashes briefly in the Dock during each check. To use a background tab in your open window instead, change *How checks open the page* in Alert settings.
 - **Dates that aren't open yet.** These are shown as "Date not open yet", and Booker alerts you the moment bookings for that date go live.
-- **District needs your city.** District lists cinemas for the city you've chosen on district.in in this Chrome. If you've never chosen one, District shows no showtimes at all, and Booker tells you so. Open district.in once, pick your city, and press **Check now**.
+- **District needs a city.** Use a District link that includes your city (`…-movie-tickets-in-coimbatore-MV…`); District picks the city up from it. If District still shows no showtimes, Booker tells you so. Open district.in once, pick your city, and press **Check now**.
 - **Human-verification checks.** If a site asks you to verify you're human, Booker won't attempt it and will let you know. Open the page in Chrome, complete the check yourself, and Booker continues.
 - **Check interval.** The minimum is 2 minutes. Every 5 minutes is plenty and keeps traffic to the sites reasonable.
 
@@ -193,20 +200,76 @@ Booker reads commands once a minute and only responds to chats on its list in Al
 
 ---
 
+## Website
+
+The `website` folder is a small site for sharing Booker: what it does, how to install it, how to set up alerts, and a privacy page. It is plain HTML and CSS with no dependencies, built for Vercel's free Hobby plan.
+
+### Preview it
+
+```
+node website/build.mjs --serve
+```
+
+Then open `http://localhost:4173`. The build zips the `extension` folder into the site as `booker-extension.zip`, so the download is always the current version.
+
+### Settings
+
+Edit `website/site.config.json`:
+
+| Setting | What it does |
+|---|---|
+| `webStoreUrl` | Booker's Chrome Web Store link. Empty: visitors download the zip and load it by hand. Filled in: every install button becomes **Add to Chrome** and opens the store. |
+| `siteUrl` | The site's own address, used for sharing previews. |
+| `contactEmail` | Shown on the privacy page and in the footer. |
+| `sourceUrl` | Adds a "Source code" link to the footer. |
+
+### Put it on Vercel
+
+1. Push this folder to a GitHub repository, or run `npx vercel` inside it.
+2. On Vercel, import the repository as a new project and deploy. No settings need changing: `vercel.json` tells Vercel to run `node website/build.mjs` and serve `website/dist`.
+3. Put the address Vercel gives you into `siteUrl`, add your `contactEmail`, and deploy again.
+
+### One-click install needs the Chrome Web Store
+
+Chrome on Windows and Mac only installs extensions from the Chrome Web Store, so a website can't add Booker to Chrome by itself. Until Booker is listed there, the site offers the zip with four steps to load it. To get the one-click button:
+
+1. Register on the Chrome Web Store developer dashboard. Google charges a one-time US$5 fee.
+2. Run `node website/build.mjs --store-zip` and upload `website/booker-webstore-upload.zip`.
+3. Fill in the listing. Use `https://<your site>/privacy` as the privacy policy link, and these reasons for the permissions:
+
+   | Permission | Reason |
+   |---|---|
+   | `alarms` | Runs each movie's check on its schedule |
+   | `storage` | Saves the user's movies and alert settings in their own Chrome |
+   | `scripting` and the three ticket sites | Reads showtimes from the movie pages the user adds |
+   | `notifications` | Shows desktop alerts |
+   | `api.telegram.org`, `api.resend.com` | Sends alerts through the user's own Telegram bot or Resend key |
+
+4. Google reviews each submission, which can take days and isn't guaranteed. Once Booker is listed, paste its link into `webStoreUrl` and deploy again.
+
+Booker isn't affiliated with BookMyShow, District or PVR INOX. Say "works with" in the listing and don't use their logos.
+
+---
+
 ## Project structure
 
 ```
 Booker/
 ├── README.md
-└── extension/
-    ├── manifest.json   Extension manifest (Manifest V3)
-    ├── background.js   Scheduling, running checks, comparing results, alerts, Telegram commands
-    ├── extractor.js    Reads showtimes from each site's page
-    ├── util.js         Link parsing, dates, formatting helpers
-    ├── popup.html/js   Add, monitor and stop watches
-    ├── options.html/js Alert settings
-    ├── styles.css      Shared styles (light and dark mode)
-    └── icons/          Extension icons
+├── vercel.json         Tells Vercel how to build the website
+├── extension/
+│   ├── manifest.json   Extension manifest (Manifest V3)
+│   ├── background.js   Scheduling, running checks, comparing results, alerts, Telegram commands
+│   ├── extractor.js    Reads showtimes from each site's page
+│   ├── util.js         Link parsing, dates, formatting helpers
+│   ├── popup.html/js   Add, monitor and stop watches
+│   ├── options.html/js Alert settings
+│   ├── styles.css      Shared styles (light and dark mode)
+│   └── icons/          Extension icons
+└── website/
+    ├── build.mjs         Builds the site and zips the extension into it
+    ├── site.config.json  Web Store link, site address, contact email
+    └── src/              Pages, styles and the font
 ```
 
 ### Making changes
@@ -214,3 +277,4 @@ Booker/
 - **Site layouts:** if a site changes its page, update the matching function in `extension/extractor.js`: `bookmyshow()`, `district()` or `pvr()`. Each returns a list of `{ venue, time, screen, date }`.
 - **Alert wording:** messages are built in `newShowsMessage()`, `startMessage()` and `problemMessage()` in `background.js`.
 - **Reloading:** after editing, click the ↻ reload icon on Booker's card in `chrome://extensions`. Your watches and settings are kept.
+- **Website:** pages are in `website/src`. Run `node website/build.mjs --serve` to see changes.

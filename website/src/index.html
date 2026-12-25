@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booker: get a message when new movie shows are added</title>
+  <meta name="description" content="Booker is a free Chrome extension. It watches a movie's showtimes page on BookMyShow, District or PVR INOX and messages you on Telegram when new shows are added.">
+  <meta name="theme-color" content="#cfebd9">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Booker: get a message when new movie shows are added">
+  <meta property="og:description" content="A free Chrome extension that watches a movie's showtimes page and messages you on Telegram when new shows are added.">
+  <!-- if site -->
+  <link rel="canonical" href="{{siteUrl}}/">
+  <meta property="og:url" content="{{siteUrl}}/">
+  <meta property="og:image" content="{{siteUrl}}/icons/icon128.png">
+  <!-- end -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon32.png">
+  <link rel="apple-touch-icon" href="/icons/icon128.png">
+  <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/"><img src="/icons/icon128.png" alt="" width="34" height="34">Booker</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#setup">Set up alerts</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <!-- if store --><a class="btn btn-small" href="{{webStoreUrl}}" rel="noopener">Add to Chrome</a><!-- end -->
+      <!-- if !store --><a class="btn btn-small" href="#install">Install</a><!-- end -->
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1>Get a message the minute new shows are added.</h1>
+          <p class="hero-lede">Booker is a free Chrome extension. Give it a movie's showtimes page on BookMyShow, District or PVR INOX and the date you want. It checks the page every few minutes and messages you on Telegram when a show appears.</p>
+          <div class="hero-cta">
+            <!-- if store --><a class="btn" href="{{webStoreUrl}}" rel="noopener">Add to Chrome</a><!-- end -->
+            <!-- if !store --><a class="btn" href="#install">Install Booker</a><!-- end -->
+            <p class="soft small">Free. Version {{version}}, for Chrome on a computer.</p>
+          </div>
+        </div>
+
+        <figure class="board">
+          <div class="board-sheet">
+            <p class="board-title">Monsoon Local <span>Fri, 15 Jan</span></p>
+            <div class="venue">
+              <p>Galaxy Cinemas</p>
+              <ul class="times"><li>10:30 AM</li><li>02:15 PM</li><li>06:40 PM</li></ul>
+            </div>
+            <div class="venue">
+              <p>Regal 4K</p>
+              <ul class="times"><li>11:00 AM</li><li>03:30 PM</li><li class="is-new">09:45 PM<b>new</b></li></ul>
+            </div>
+          </div>
+          <div class="alert">
+            <p class="alert-from">Booker, on Telegram</p>
+            <p><strong>1 new show for Monsoon Local</strong></p>
+            <p>Regal 4K<br>09:45 PM (Screen 2)</p>
+            <p class="alert-actions"><span>Open booking page</span><span>Stop watching</span></p>
+          </div>
+          <figcaption>An example with a made-up movie. A show is added on the booking page, and Booker sends this message.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="how">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="strip">
+          <li>
+            <h3>Add the movie page</h3>
+            <p>Open the movie's showtimes page, click the Booker icon and choose the date you're waiting for.</p>
+          </li>
+          <li>
+            <h3>Booker keeps checking</h3>
+            <p>Every few minutes it opens the page in the background, reads the showtimes and closes it again. You choose how often, from every 2 minutes to once an hour.</p>
+          </li>
+          <li>
+            <h3>You get the message</h3>
+            <p>When a show appears that wasn't there before, Booker tells you the cinema and the time. Tap Stop watching once you've booked.</p>
+          </li>
+        </ol>
+        <p class="sites soft measure">Booker reads showtimes pages on BookMyShow, District and PVR INOX. It doesn't book tickets or sign in to anything. You book the usual way.</p>
+      </div>
+    </section>
+
+    <section class="band band-next">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <dl class="facts">
+          <div><dt>Watches the date you choose</dt><dd>Even before bookings for that date open. You hear as soon as the first show is listed.</dd></div>
+          <div><dt>Only tells you what's new</dt><dd>The first check records the shows already listed. After that, Booker messages you about additions only.</dd></div>
+          <div><dt>Just your cinemas</dt><dd>Name the cinemas you care about and Booker ignores the rest.</dd></div>
+          <div><dt>Alerts for friends too</dt><dd>Add more than one Telegram account, or a group, and choose who hears about each movie.</dd></div>
+          <div><dt>Works from your phone</dt><dd>Message your bot to list, stop, resume or add movies while you're away from the computer.</dd></div>
+          <div><dt>Stops by itself</dt><dd>Once the date has passed, Booker stops watching that movie and lets you know.</dd></div>
+          <div><dt>Email and desktop alerts</dt><dd>Optional, alongside Telegram.</dd></div>
+          <div><dt>Nothing to sign up for</dt><dd>No account and no Booker server. Your movies and settings stay in your own Chrome.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band band-next" id="install">
+      <div class="wrap">
+        <div class="ticket">
+          <div class="ticket-head">
+            <h2>Install Booker</h2>
+            <p>It takes about two minutes. You need Google Chrome on a Windows, Mac or Linux computer.</p>
+          </div>
+          <p class="phone-note">You're on a phone or tablet. Chrome extensions only run on a computer, so open this page there to install Booker.</p>
+
+          <!-- if store -->
+          <div class="store-install">
+            <a class="btn" href="{{webStoreUrl}}" rel="noopener">Add to Chrome</a>
+            <p>This opens Booker's page on the Chrome Web Store. Click <strong>Add to Chrome</strong> there, then pin Booker from the puzzle-piece menu so its icon stays in the toolbar.</p>
+          </div>
+          <details class="manual">
+            <summary>Install without the Chrome Web Store</summary>
+          <!-- end -->
+
+            <ol class="steps">
+              <li>
+                <div>
+                  <h3>Download and unzip</h3>
+                  <p><a class="btn" href="/{{zipName}}" download>Download Booker</a></p>
+                  <p class="small">{{zipName}}, version {{version}}, {{zipSize}}. Unzip it somewhere you'll keep it, such as Documents. Chrome runs Booker from this folder, so don't delete it afterwards.</p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Open Chrome's extensions page</h3>
+                  <p>Paste this into Chrome's address bar and press Enter.</p>
+                  <p><span class="chip"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions">Copy</button></span></p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Turn on Developer mode</h3>
+                  <p>The switch is at the top right of the extensions page. Chrome needs it for extensions that don't come from its store.</p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Load Booker</h3>
+                  <p>Click <strong>Load unpacked</strong> and choose the <code>{{zipFolder}}</code> folder you unzipped. Then pin Booker from the puzzle-piece menu so its icon stays in the toolbar.</p>
+                  <p class="small">To update later, download the new zip, replace the folder's contents and click the reload icon on Booker's card. Your movies and settings are kept.</p>
+                </div>
+              </li>
+            </ol>
+
+          <!-- if store -->
+          </details>
+          <!-- end -->
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-next" id="setup">
+      <div class="wrap">
+        <h2>Set up Telegram alerts</h2>
+        <div class="split">
+          <ol class="steps steps-plain">
+            <li><div><h3>Create a bot</h3><p>In Telegram, open <strong>@BotFather</strong>, send <code>/newbot</code> and follow the prompts. It gives you a bot token.</p></div></li>
+            <li><div><h3>Give Booker the token</h3><p>Click the Booker icon, open <strong>Alert settings</strong> and paste the token.</p></div></li>
+            <li><div><h3>Say hello to your bot</h3><p>Open your new bot in Telegram and press <strong>Start</strong>.</p></div></li>
+            <li><div><h3>Add yourself</h3><p>Back in Alert settings, click <strong>Find chats</strong>, add your name, then <strong>Save</strong>.</p></div></li>
+            <li><div><h3>Test it</h3><p>Click <strong>Send a test alert</strong>. If it arrives, you're ready to add a movie.</p></div></li>
+          </ol>
+          <div class="aside">
+            <h3>Why your own bot?</h3>
+            <p>Alerts go straight from your Chrome to Telegram. There is no Booker server in between, so nobody else handles your messages. Creating a bot is free and takes a minute.</p>
+            <h3>Adding other people</h3>
+            <p>Share your bot's link. Once someone presses Start, use Find chats to add them. Each movie can alert different people.</p>
+            <h3>Prefer email?</h3>
+            <p>Booker can also send email through Resend's free plan. The steps are in Alert settings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-next" id="limits">
+      <div class="wrap">
+        <h2>Know this before you rely on it</h2>
+        <ul class="plain-list">
+          <li><strong>Chrome has to be running.</strong> <span>Booker does its checking inside your Chrome. If you quit Chrome, checks pause until you open it again.</span></li>
+          <li><strong>Your computer has to be awake.</strong> <span>Checks pause while it sleeps and catch up when it wakes, so you hear about new shows late, not never.</span></li>
+          <li><strong>It doesn't run on phones.</strong> <span>Alerts reach your phone through Telegram, but the checking needs Chrome on a computer.</span></li>
+          <li><strong>It won't answer "are you human?" checks.</strong> <span>If a site shows one, Booker tells you. Complete the check yourself and Booker carries on.</span></li>
+          <li><strong>District needs a city.</strong> <span>Use a District link that includes your city. If District still shows no showtimes, choose your city once on district.in in the same Chrome.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band band-next" id="questions">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <div class="faq">
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. Booker is free, and so is a Telegram bot. Email alerts use Resend's free plan.</p>
+          </details>
+          <details>
+            <summary>Does it book tickets for me?</summary>
+            <p>No. Booker tells you when shows appear and links to the booking page. Choosing seats and paying is up to you.</p>
+          </details>
+          <details>
+            <summary>How quickly will I hear about a new show?</summary>
+            <p>Within the interval you choose for that movie, from every 2 minutes to once an hour. Every 5 minutes is the default and is plenty for most releases.</p>
+          </details>
+          <details>
+            <summary>Can it check while my computer is off?</summary>
+            <p>No. The checking happens in your own Chrome, so the computer has to be on and awake. Booker remembers what it saw last, so anything added while it was off is reported on the first check afterwards.</p>
+          </details>
+          <details>
+            <summary>Is Booker made by BookMyShow, District or PVR INOX?</summary>
+            <p>No. Booker is an independent project and isn't affiliated with or endorsed by any of them. It reads the same public showtimes pages you see in your browser.</p>
+          </details>
+          <details>
+            <summary>What can Booker see?</summary>
+            <p>Only the showtimes pages of the three sites, and only for the movies you add. Everything is stored in your own Chrome. The <a href="/privacy">privacy page</a> lists exactly what is stored and where it is sent.</p>
+          </details>
+          <details>
+            <summary>How do I remove it?</summary>
+            <p>Open <code>chrome://extensions</code> and click Remove on Booker's card. That deletes your movies and settings. If you installed it from a zip, delete the folder too.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-row">
+        <a class="brand" href="/"><img src="/icons/icon128.png" alt="" width="34" height="34">Booker</a>
+        <div class="foot-links">
+          <a href="/privacy">Privacy</a>
+          <!-- if source --><a href="{{sourceUrl}}" rel="noopener">Source code</a><!-- end -->
+          <!-- if contact --><a href="mailto:{{contactEmail}}">Contact</a><!-- end -->
+        </div>
+      </div>
+      <p class="foot-note">Booker is an independent project. It is not affiliated with, endorsed by or sponsored by BookMyShow, District, Zomato or PVR INOX. Those names belong to their owners and are used here only to say which sites Booker works with.</p>
+    </div>
+  </footer>
+
+  <script src="/site.js" defer></script>
+</body>
+</html>

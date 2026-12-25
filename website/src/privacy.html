@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy | Booker</title>
+  <meta name="description" content="What the Booker Chrome extension stores, where it sends data, and what this website collects.">
+  <meta name="theme-color" content="#cfebd9">
+  <!-- if site --><link rel="canonical" href="{{siteUrl}}/privacy"><!-- end -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon32.png">
+  <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/"><img src="/icons/icon128.png" alt="" width="34" height="34">Booker</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="/#how">How it works</a>
+        <a href="/#setup">Set up alerts</a>
+        <a href="/#questions">Questions</a>
+      </nav>
+      <!-- if store --><a class="btn btn-small" href="{{webStoreUrl}}" rel="noopener">Add to Chrome</a><!-- end -->
+      <!-- if !store --><a class="btn btn-small" href="/#install">Install</a><!-- end -->
+    </div>
+  </header>
+
+  <main id="main" class="band">
+    <article class="wrap doc">
+      <h1>Privacy</h1>
+      <p class="soft">Last updated {{privacyUpdated}}.</p>
+      <p>Booker has no server and no accounts. Everything the extension knows stays in your own Chrome, and the only places it sends anything are the services you set up yourself. This page lists all of it.</p>
+
+      <h2>What the extension stores</h2>
+      <p>Booker keeps the following in Chrome's local extension storage on your computer. It is not synced to a Google account and is never sent to Booker's author.</p>
+      <ul>
+        <li>The movies you add: the page link, date, how often to check, any cinema names you entered, and who gets the alerts.</li>
+        <li>The showtimes Booker last saw for each movie, so it can tell which ones are new.</li>
+        <li>Your alert settings: your Telegram bot token, the Telegram chats you added (chat ID and name), and, if you use email alerts, your Resend API key and the email addresses you entered.</li>
+        <li>The chat ID and name of anyone who has recently messaged your bot, so you can add them under Find chats.</li>
+      </ul>
+      <p>Removing the extension from Chrome deletes all of this.</p>
+
+      <h2>Where the extension sends data</h2>
+      <ul>
+        <li><strong>BookMyShow, District and PVR INOX.</strong> To check a movie, Booker opens its showtimes page in your Chrome, the same as if you had opened it yourself. Those sites see an ordinary visit from your browser, including any cookies you already have with them.</li>
+        <li><strong>Telegram.</strong> Booker sends your alerts to Telegram's Bot API using your bot token, and reads messages and button taps sent to your bot so that commands such as <code>/stop</code> work.</li>
+        <li><strong>Resend.</strong> Only if you turn on email alerts. Booker sends the alert text and the recipient addresses to Resend using your API key.</li>
+      </ul>
+      <p>Booker sends nothing anywhere else. It has no analytics, no advertising and no tracking, and it loads no code from the internet.</p>
+
+      <h2>What the extension can access</h2>
+      <p>Booker can read pages on in.bookmyshow.com, district.in and pvrcinemas.com, and it uses that only to read showtimes from the movie pages you add. It cannot read any other site, your browsing history or your passwords.</p>
+
+      <h2>This website</h2>
+      <p>This site is a set of static pages. It sets no cookies and uses no analytics or third-party scripts. It is hosted on Vercel, which, like any web host, processes your IP address and browser details in order to deliver the pages.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If Booker ever starts storing or sending anything else, this page will be updated first.<!-- if contact --> Questions about privacy can be sent to <a href="mailto:{{contactEmail}}">{{contactEmail}}</a>.<!-- end --></p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-row">
+        <a class="brand" href="/"><img src="/icons/icon128.png" alt="" width="34" height="34">Booker</a>
+        <div class="foot-links">
+          <a href="/privacy">Privacy</a>
+          <!-- if source --><a href="{{sourceUrl}}" rel="noopener">Source code</a><!-- end -->
+          <!-- if contact --><a href="mailto:{{contactEmail}}">Contact</a><!-- end -->
+        </div>
+      </div>
+      <p class="foot-note">Booker is an independent project. It is not affiliated with, endorsed by or sponsored by BookMyShow, District, Zomato or PVR INOX. Those names belong to their owners and are used here only to say which sites Booker works with.</p>
+    </div>
+  </footer>
+</body>
+</html>

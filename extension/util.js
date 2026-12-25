@@ -105,6 +105,19 @@ export function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
+// Today's date in India as YYYY-MM-DD. All three sites list Indian showtimes, so the day
+// changes at midnight IST whatever this computer's clock is set to.
+export function todayInIndia(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+// True once the whole day is over in India. A watch with no date never passes.
+export function datePassed(isoDate, now = new Date()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(isoDate || '') && isoDate < todayInIndia(now);
+}
+
 export function timeAgo(ts) {
   if (!ts) return 'never';
   const s = Math.round((Date.now() - ts) / 1000);

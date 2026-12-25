@@ -1,4 +1,4 @@
-import { parseMovieUrl, formatDate, timeAgo, groupByVenue, escapeHtml } from './util.js';
+import { parseMovieUrl, formatDate, timeAgo, groupByVenue, escapeHtml, datePassed, todayInIndia } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,14 +48,17 @@ function onUrl() {
   if (!raw) { $('detected').textContent = ''; return; }
   try {
     const info = parseMovieUrl(raw);
-    $('detected').textContent = `${info.site} · ${info.title}${info.city ? ` · ${info.city}` : ''}`;
-    if (info.date) $('date').value = info.date;
+    const stale = datePassed(info.date);
+    $('detected').textContent = `${info.site} · ${info.title}${info.city ? ` · ${info.city}` : ''}${stale ? ` · the date in this link (${formatDate(info.date)}) has passed, so pick a new one` : ''}`;
+    if (stale) $('date').value = '';
+    else if (info.date) $('date').value = info.date;
     $('date').required = info.dateRequired;
   } catch (e) {
     $('detected').innerHTML = `<span class="err">${escapeHtml(e.message)}</span>`;
   }
 }
 $('url').addEventListener('input', onUrl);
+$('date').min = todayInIndia(); // past dates can't be watched
 
 $('addForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -84,10 +87,11 @@ $('addForm').addEventListener('submit', async (ev) => {
 $('openSettings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
 function statusPill(w) {
+  if (datePassed(w.date)) return '<span class="pill">Date passed</span>';
   if (!w.active) return '<span class="pill">Stopped</span>';
   if (!w.lastCheck) return '<span class="pill">First check pending…</span>';
   switch (w.lastStatus) {
-    case 'ok': return `<span class="pill ok">${(w.lastShows || []).length} shows listed</span>`;
+    case 'ok': return `<span class="pill ok">${(w.lastShows || []).length} show${(w.lastShows || []).length === 1 ? '' : 's'} listed</span>`;
     case 'not-open': return '<span class="pill warn">Date not open yet</span>';
     case 'no-shows': return '<span class="pill warn">No shows yet</span>';
     case 'verify': return '<span class="pill bad">Site wants a human check</span>';
@@ -117,7 +121,7 @@ async function render() {
   el.innerHTML = list.map((w) => {
     const venues = [...groupByVenue(w.lastShows || [])]
       .map(([v, s]) => `<div><b>${escapeHtml(v)}</b>: ${s.map((x) => escapeHtml(x.time)).join(', ')}</div>`).join('');
-    return `<div class="card watch ${w.active ? '' : 'paused'}" data-id="${w.id}">
+    return `<div class="card watch ${w.active && !datePassed(w.date) ? '' : 'paused'}" data-id="${w.id}">
       <div class="top">
         <div>
           <div class="name">${escapeHtml(w.title)}</div>
@@ -130,8 +134,8 @@ async function render() {
       <div class="status hint">Checked ${timeAgo(w.lastCheck)}${w.lastChange ? ` · last new show ${timeAgo(w.lastChange)}` : ''}${w.lastError ? `<br><span class="err">${escapeHtml(w.lastError)}</span>` : ''}</div>
       ${venues ? `<details class="venues"><summary>Current shows</summary>${venues}</details>` : ''}
       <div class="actions">
-        ${w.active ? '<button data-act="stop">⏹ Stop</button>' : '<button data-act="resume">▶ Resume</button>'}
-        <button data-act="check">Check now</button>
+        ${datePassed(w.date) ? '' : w.active ? '<button data-act="stop">⏹ Stop</button>' : '<button data-act="resume">▶ Resume</button>'}
+        ${datePassed(w.date) ? '' : '<button data-act="check">Check now</button>'}
         <button data-act="open">Open page</button>
         ${chats.length > 1 && !(editing && editing.id === w.id) ? '<button data-act="recips">Change who gets alerts</button>' : ''}
         <button data-act="remove">Remove</button>
